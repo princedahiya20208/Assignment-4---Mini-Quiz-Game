@@ -1,0 +1,285 @@
+<!--
+  Project: Prompt Quizzer - A Quiz Game (Web Dev I Lab Assignment 4)
+  Page: index.html
+  Script: quiz.js
+-->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prompt Quizzer | Assignment 4</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f5f7fa;
+      color: #222222;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 1rem;
+    }
+
+    .card {
+      background-color: #ffffff;
+      border: 1px solid #d5dbe3;
+      border-radius: 10px;
+      padding: 2rem;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.07);
+    }
+
+    h1 {
+      margin: 0 0 0.5rem;
+      color: #0b53a6;
+      font-size: 1.5rem;
+      text-align: center;
+    }
+
+    .subtitle {
+      margin: 0 0 1.25rem;
+      color: #4b5563;
+      font-size: 0.92rem;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .progress {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #0b53a6;
+      margin-bottom: 0.5rem;
+    }
+
+    .question-text {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #222222;
+      margin: 0 0 1rem;
+    }
+
+    .answer-form {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 0.65rem 0.8rem;
+      border: 1px solid #9aa8bc;
+      border-radius: 5px;
+      font-size: 0.95rem;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #0b53a6;
+    }
+
+    button {
+      background-color: #0b53a6;
+      color: #ffffff;
+      border: none;
+      border-radius: 5px;
+      padding: 0.65rem 1.1rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #083d7e;
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .btn-secondary {
+      background-color: #eef3fa;
+      color: #0b53a6;
+      border: 1px solid #c3d5ef;
+      width: 100%;
+      margin-top: 0.75rem;
+    }
+
+    .btn-secondary:hover {
+      background-color: #dce8f8;
+    }
+
+    .feedback {
+      min-height: 1.4rem;
+      font-size: 0.92rem;
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+    }
+
+    .feedback.correct {
+      color: #15803d;
+    }
+
+    .feedback.wrong {
+      color: #b91c1c;
+    }
+
+    .score-box {
+      text-align: center;
+      padding: 1rem;
+      background-color: #f0f6ff;
+      border: 1px solid #c3d5ef;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+    }
+
+    .notice {
+      margin-top: 0.75rem;
+      padding: 0.65rem 0.8rem;
+      border-radius: 5px;
+      background-color: #fff7ed;
+      border: 1px solid #fdba74;
+      color: #9a3412;
+      font-size: 0.84rem;
+      line-height: 1.4;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Prompt Quizzer</h1>
+    <p class="subtitle">
+      Powered by <code>quiz.js</code>. Play directly below or run the
+      <code>prompt()</code> / <code>alert()</code> console mode in a standard browser tab.
+    </p>
+
+    <!-- Interactive In-Page Quiz (works in all browsers and IDE previews) -->
+    <section id="quiz-area">
+      <div id="progress" class="progress"></div>
+      <p id="question" class="question-text"></p>
+
+      <form id="quiz-form" class="answer-form">
+        <input
+          type="text"
+          id="answer-input"
+          placeholder="Type your answer..."
+          autocomplete="off"
+          required
+        >
+        <button type="submit">Submit</button>
+      </form>
+
+      <div id="feedback" class="feedback" aria-live="polite"></div>
+    </section>
+
+    <!-- Final Score Summary -->
+    <section id="result-area" class="hidden">
+      <div class="score-box">
+        <p id="final-score" class="question-text"></p>
+      </div>
+      <button type="button" id="restart-btn" class="btn-full">Play Again</button>
+    </section>
+
+    <!-- Console Dialog Mode Trigger -->
+    <button type="button" id="prompt-mode-btn" class="btn-secondary">
+      Run prompt() / alert() Mode
+    </button>
+    <p id="dialog-notice" class="notice hidden"></p>
+  </main>
+
+  <script>
+    // Prevent quiz.js from blocking initial page render before the UI loads
+    globalThis.__QUIZ_HTML_HOST__ = true;
+  </script>
+  <script src="quiz.js?v=2"></script>
+  <script>
+    const quizArea = document.getElementById("quiz-area");
+    const resultArea = document.getElementById("result-area");
+    const progressEl = document.getElementById("progress");
+    const questionEl = document.getElementById("question");
+    const quizForm = document.getElementById("quiz-form");
+    const answerInput = document.getElementById("answer-input");
+    const feedbackEl = document.getElementById("feedback");
+    const finalScoreEl = document.getElementById("final-score");
+    const restartBtn = document.getElementById("restart-btn");
+    const promptModeBtn = document.getElementById("prompt-mode-btn");
+    const dialogNotice = document.getElementById("dialog-notice");
+
+    let currentIndex = 0;
+    let currentScore = 0;
+
+    function showQuestion() {
+      const item = quizQuestions[currentIndex];
+      progressEl.textContent = `Question ${currentIndex + 1} of ${quizQuestions.length}`;
+      questionEl.textContent = item.question;
+      answerInput.value = "";
+      answerInput.focus();
+    }
+
+    function resetInPageQuiz() {
+      currentIndex = 0;
+      currentScore = 0;
+      feedbackEl.textContent = "";
+      feedbackEl.className = "feedback";
+      resultArea.classList.add("hidden");
+      quizArea.classList.remove("hidden");
+      showQuestion();
+    }
+
+    quizForm.addEventListener("submit", function (event) {
+      event.preventDefault();
+
+      const userAnswer = answerInput.value.toLowerCase().trim();
+      const correctAnswer = quizQuestions[currentIndex].answer;
+
+      if (userAnswer === correctAnswer.toLowerCase().trim()) {
+        currentScore++;
+        feedbackEl.textContent = "Correct!";
+        feedbackEl.className = "feedback correct";
+      } else {
+        feedbackEl.textContent = `Wrong! The correct answer is: ${correctAnswer}`;
+        feedbackEl.className = "feedback wrong";
+      }
+
+      currentIndex++;
+
+      if (currentIndex < quizQuestions.length) {
+        showQuestion();
+      } else {
+        quizArea.classList.add("hidden");
+        resultArea.classList.remove("hidden");
+        finalScoreEl.textContent = `Quiz Over! Your final score is ${currentScore} out of ${quizQuestions.length}.`;
+      }
+    });
+
+    restartBtn.addEventListener("click", resetInPageQuiz);
+
+    promptModeBtn.addEventListener("click", function () {
+      dialogNotice.classList.add("hidden");
+      const startedAt = performance.now();
+      runQuiz();
+      const elapsedMs = performance.now() - startedAt;
+
+      // If all 13 prompt/alert dialogs finished in under 80ms, the browser suppressed them
+      if (elapsedMs < 80) {
+        dialogNotice.textContent =
+          "Your browser blocked prompt()/alert() dialogs on this page (for example if 'Prevent this page from creating additional dialogs' was checked, or in an embedded preview). Reopen this file in a new browser tab, or use the quiz form above.";
+        dialogNotice.classList.remove("hidden");
+      }
+    });
+
+    // Initialize first question on page load
+    showQuestion();
+  </script>
+</body>
+</html>
